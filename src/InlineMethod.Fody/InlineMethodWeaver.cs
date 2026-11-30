@@ -463,7 +463,7 @@ public class InlineMethodWeaver
         }
     }
 
-    private void RemoveConstantVarStores()
+    private bool RemoveConstantVarStores()
     {
         var variablesToRemove = new HashSet<VariableDefinition>();
         _parentContext.ProcessTargets();
@@ -498,32 +498,34 @@ public class InlineMethodWeaver
             }
         } while (converted);
 
-        if (variablesToRemove.Any())
+        if (variablesToRemove.Count == 0)
         {
-            RemoveVariables(variablesToRemove);
+            return false;
         }
+
+        RemoveVariables(variablesToRemove);
+        return true;
     }
 
     private void FoldBranches()
     {
-        _parentContext.ProcessTrackers();
-        _parentContext.ProcessTargets();
         while (true)
         {
+            _parentContext.Process();
             RemoveNopBranchInstructions();
-
-            // convert conditional branches to unconditional
-            if (!ConvertConstantConditionalBranches())
+            if (ConvertConstantConditionalBranches())
             {
-                break;
+                RemoveUnreachableInstructions();
+                continue;
             }
 
-            RemoveUnreachableInstructions();
-            _parentContext.ProcessTargets();
+            ConvertIndirectCalls();
+            // Removing an unused store can expose a constant branch on the next pass.
+            if (!RemoveConstantVarStores())
+            {
+                return;
+            }
         }
-
-        ConvertIndirectCalls();
-        RemoveConstantVarStores();
     }
 
     private void FixInstructions()

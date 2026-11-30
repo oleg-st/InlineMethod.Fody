@@ -98,6 +98,13 @@ public partial class ModuleWeaverTests(ITestOutputHelper testOutputHelper)
     }
 
     [Fact]
+    public void FoldAfterStoreRemoval()
+    {
+        var type = ModuleDefinition.GetType($"{Namespace}.FoldAfterStoreRemoval");
+        CheckSimpleClass(type);
+    }
+
+    [Fact]
     public void FoldRepeatedGetter()
     {
         var type = ModuleDefinition.GetType($"{Namespace}.FoldRepeatedGetter");
